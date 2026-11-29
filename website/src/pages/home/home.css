@@ -1,0 +1,923 @@
+/* ---------- Hero ---------- */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 450px);
+  align-items: center;
+  gap: 64px;
+  /* Fill the first screen below the sticky nav (about 77px tall). */
+  min-height: calc(100svh - 77px);
+  padding: 48px var(--gutter);
+}
+
+.home-hero-text {
+  max-width: 880px;
+}
+
+.home-eyebrow {
+  margin: 0 0 20px;
+  color: var(--accent);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.home-title {
+  color: var(--ink);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.home-subtitle {
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.7;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.home-actions .button {
+  padding: 16px 26px;
+  font-size: 17px;
+}
+
+.button-secondary {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.button-secondary:hover {
+  border-color: var(--accent);
+}
+
+.home-hero-image {
+  margin: 0;
+}
+
+.home-hero-image img {
+  width: 100%;
+  border-radius: 16px;
+}
+
+.home-hero-image figcaption {
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.home-photo-credit {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Sections below the hero ---------- */
+/* Warm/cool text colors, per theme (dark is the default). */
+:root {
+  --home-done-bg: #3ccf7e;
+  --home-done-fg: #06301a;
+  --home-text-neutral: #c9bfa8;
+  --home-text-warm: #f2a27a;
+  --home-text-warm-strong: #f08a6e;
+  --home-text-cool: #8fb4e3;
+  --home-text-cool-strong: #b5cff0;
+}
+
+:root[data-theme='light'] {
+  --home-done-bg: #1a8f4c;
+  --home-done-fg: #ffffff;
+  --home-text-neutral: #6b6150;
+  --home-text-warm: #c0533a;
+  --home-text-warm-strong: #a33a26;
+  --home-text-cool: #2f6db0;
+  --home-text-cool-strong: #1d3f6e;
+}
+
+.home-section {
+  padding: 64px var(--gutter);
+  /* "Start with the basics" scrolls here; stop below the sticky nav, not under it. */
+  scroll-margin-top: 77px;
+}
+
+.home-heading {
+  color: var(--ink);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.home-intro {
+  max-width: 900px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.7;
+}
+
+.home-card {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.home-card h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.home-card p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-steps .home-card {
+  position: relative;
+}
+
+/* Arrow centered in the gap between one card and the next. */
+.home-step-arrow {
+  position: absolute;
+  top: 50%;
+  right: -36px;
+  width: 24px;
+  height: 24px;
+  fill: var(--accent);
+  transform: translateY(-50%);
+}
+
+.home-step-number {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--accent);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-states {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 44px;
+}
+
+/* Each state is a card: the image on one side, the explanation on the other.
+   Every other card flips sides so the section zigzags as you scroll. */
+.home-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 56px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+/* The image moves to the right, so the wider column moves with it. */
+.home-state-flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.home-state-flip > :first-child {
+  order: 2;
+}
+
+.home-state-figure {
+  margin: 0;
+}
+
+.home-state-figure img {
+  width: 100%;
+  border-radius: 16px;
+}
+
+.home-state-figure figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.home-state-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.home-state-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.home-state-title {
+  color: var(--ink);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.home-tone-elnino {
+  color: var(--home-text-warm-strong);
+}
+
+.home-tone-lanina {
+  color: var(--home-text-cool-strong);
+}
+
+.home-state-often {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.home-state-body {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+/* Weather effects, with a dot colored for the phase. */
+.home-effects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.home-effects li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.home-effects li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--home-text-neutral);
+}
+
+/* --ink is near-white in dark mode and dark navy in light mode, where white dots
+   would vanish on the white card. */
+.home-effects-elnino li::before,
+.home-effects-lanina li::before {
+  background: var(--ink);
+}
+
+.home-business a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-business a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-business {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+/* Small headings inside a state card ("Effects on weather", "Why businesses care"). */
+.home-mini-heading {
+  margin: 20px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home-business .home-mini-heading {
+  margin: 0;
+}
+
+.home-business p {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.home-labels {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.home-video-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.home-video-note a {
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.home-label-neutral {
+  color: var(--home-text-neutral);
+}
+
+.home-label-warm {
+  color: var(--home-text-warm);
+}
+
+.home-label-warm-strong {
+  color: var(--home-text-warm-strong);
+}
+
+.home-label-cool {
+  color: var(--home-text-cool);
+}
+
+.home-label-cool-strong {
+  color: var(--home-text-cool-strong);
+}
+
+/* ---------- Key terms ---------- */
+.home-terms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 36px;
+}
+
+.home-term {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+}
+
+.home-card.home-term h3 {
+  font-size: 18px;
+}
+
+.home-term-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-term-title img {
+  flex-shrink: 0;
+}
+
+.home-card.home-term p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.home-tiers {
+  margin-top: 28px;
+  padding: 32px;
+}
+
+.home-card .home-tiers-title {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.home-card .home-tiers-intro {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+/* The scale: a smooth gradient with the four cutoffs marked, and an example reading. */
+.home-scale {
+  position: relative;
+  /* Just enough room above the bar for the "Example" label. */
+  margin-top: 34px;
+}
+
+.home-scale-bar {
+  position: relative;
+  height: 28px;
+  border-radius: 14px;
+}
+
+.home-scale-cut {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--surface);
+}
+
+.home-scale-marker {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -50%);
+}
+
+.home-scale-example {
+  position: absolute;
+  top: -28px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.home-scale-ticks {
+  position: relative;
+  height: 24px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.home-scale-tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.home-scale-end {
+  position: absolute;
+  left: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.home-scale-end-right {
+  right: 0;
+  left: auto;
+}
+
+/* One small card per tier, lined up under its fifth of the scale. */
+.home-tier-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-tier-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--tier);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.home-tier-list strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.home-tier-range {
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.home-tier-meaning {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.home-card .home-tiers-note {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.home-tiers-note a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-tiers-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Your route through the site ---------- */
+.home-route {
+  padding: 40px 44px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.home-route-stops {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 28px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each stop sits on a dashed "route" line with a dot; the line runs on into the next stop. */
+.home-route-stops li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: 32px;
+}
+
+.home-route-stops li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  right: -28px;
+  border-top: 2px dashed var(--accent);
+  opacity: 0.35;
+}
+
+.home-route-stops li:last-child::before {
+  right: 0;
+}
+
+.home-route-stops li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* The finished stop: a green dot with a check mark, and a tilted "Done!" sticker. */
+.home-route-stops .home-route-current::after {
+  content: '✓';
+  border-color: var(--home-done-bg);
+  background: var(--home-done-bg);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--home-done-bg);
+  color: var(--home-done-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+}
+
+.home-route-done {
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--home-done-bg);
+  color: var(--home-done-fg);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transform: rotate(-8deg);
+}
+
+.home-route-page {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.home-route-stops h3 {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Grows to fill the stop, so the links line up along the bottom. */
+.home-route-body {
+  flex: 1;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.home-route-link {
+  margin-top: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-route-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Team ---------- */
+/* Four big photo cards per row; the last row of three is centered. */
+.home-team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  max-width: 1320px;
+  margin: 36px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-member {
+  display: flex;
+  flex: 0 1 calc(25% - 18px);
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 16px 24px;
+  text-align: center;
+}
+
+.home-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.home-photo-initials {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 56px;
+  font-weight: 700;
+}
+
+.home-member strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Same width as the team grid above, so the edges line up. */
+.home-support {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1320px;
+  margin: 28px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-support li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 28px;
+}
+
+.home-support-label {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-support-pending {
+  color: var(--muted);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.home-support strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.home-support-detail {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .home-hero-image {
+    max-width: 450px;
+  }
+
+  .home-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  /* In two rows, an arrow from card 2 to card 3 would point at nothing. */
+  .home-step-arrow {
+    display: none;
+  }
+
+  .home-state,
+  .home-state-flip {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .home-state-flip > :first-child {
+    order: 0;
+  }
+
+  .home-terms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-tier-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The edge words would collide with the tick numbers on a narrow bar. */
+  .home-scale-end {
+    display: none;
+  }
+
+  /* Five stops don't fit side by side: run the route down the left instead. */
+  .home-route-stops {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+  }
+
+  .home-route-stops li {
+    padding: 0 0 0 36px;
+  }
+
+  .home-route-stops li::before {
+    top: 16px;
+    bottom: -28px;
+    left: 7px;
+    right: auto;
+    border-top: 0;
+    border-left: 2px dashed var(--accent);
+  }
+
+  .home-route-stops li:last-child::before {
+    display: none;
+  }
+
+  .home-member {
+    flex-basis: calc(33.333% - 16px);
+  }
+
+  .home-support {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-hero {
+    min-height: 0;
+    padding-top: 40px;
+  }
+
+  .home-title {
+    font-size: 40px;
+  }
+
+  .home-subtitle {
+    font-size: 17px;
+  }
+
+  .home-heading {
+    font-size: 32px;
+  }
+
+  .home-steps {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  /* Stacked cards: the arrow points down to the next card. */
+  .home-step-arrow {
+    display: block;
+    top: auto;
+    right: auto;
+    bottom: -36px;
+    left: 50%;
+    transform: translateX(-50%) rotate(90deg);
+  }
+
+  .home-state {
+    padding: 20px;
+  }
+
+  .home-state-title {
+    font-size: 32px;
+  }
+
+  .home-effects {
+    grid-template-columns: 1fr;
+  }
+
+  .home-terms,
+  .home-tier-list {
+    grid-template-columns: 1fr;
+  }
+
+  .home-tiers {
+    padding: 20px;
+  }
+
+  .home-route {
+    padding: 24px 20px;
+  }
+
+  .home-team {
+    gap: 16px;
+  }
+
+  .home-member {
+    flex-basis: calc(50% - 8px);
+  }
+
+  .home-photo-initials {
+    font-size: 40px;
+  }
+}

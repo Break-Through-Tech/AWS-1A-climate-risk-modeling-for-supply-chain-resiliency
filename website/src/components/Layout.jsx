@@ -1,15 +1,17 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import ThemeToggle from './ThemeToggle.jsx'
+import logo from '../assets/logo.png'
 
 const REPO_URL = 'https://github.com/Break-Through-Tech/AWS-1A-climate-risk-modeling-for-supply-chain-resiliency'
+const DATA_URL = 'https://archive.ics.uci.edu/dataset/122/el+nino'
 
 const LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/buoy-map', label: 'Buoy map' },
+  { to: '/eda', label: 'EDA' },
   { to: '/forecast', label: 'Forecast' },
   { to: '/results', label: 'Results' },
-  { to: '/eda', label: 'EDA' },
 ]
 
 export default function Layout() {
@@ -24,7 +26,7 @@ export default function Layout() {
     <>
       <header className="site-nav">
         <NavLink to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true" />
+          <img className="brand-mark" src={logo} alt="" />
           ENSO Risk Explorer
         </NavLink>
         <nav aria-label="Main">
@@ -53,13 +55,18 @@ export default function Layout() {
       <footer className="site-footer">
         <div>
           <strong>ENSO Risk Explorer</strong>
-          <p>Data: UCI Machine Learning Repository, El Niño dataset (ID 122)</p>
+          <p>
+            Data:{' '}
+            <a href={DATA_URL} target="_blank" rel="noreferrer">
+              UCI Machine Learning Repository, El Niño dataset (ID 122) ↗
+            </a>
+          </p>
         </div>
         <div className="footer-right">
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             View the code on GitHub
           </a>
-          <p>Break Through Tech AI Studio · AWS challenge project</p>
+          <p>Break Through Tech AI Studio · AWS 1A Challenge Project</p>
         </div>
       </footer>
     </>
