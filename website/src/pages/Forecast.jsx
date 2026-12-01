@@ -6,12 +6,20 @@ import { TIER_STYLE, TierPill, formatMonth, formatNumber, formatTemp } from '../
 const DEFAULT_BUOY = '-2_-125'
 const DEFAULT_MONTH = '1995-11'
 
-const TIER_MEANING = {
-  'Extreme Cool': 'at least 1.1 °C colder than normal',
-  'Moderate Cool': 'between 0.4 and 1.1 °C colder than normal',
-  Neutral: 'close to normal (within about 0.4 °C)',
-  'Moderate Warm': 'between 0.35 and 1.0 °C warmer than normal',
-  'Extreme Warm': 'at least 1.0 °C warmer than normal',
+// The standard cutoffs used to label every reading (the "Today" and "actual" tiers).
+// They match the data pipeline and the Key terms section on the Home page.
+const LABEL_CUTOFFS = '±0.5 / ±1.5 °C'
+
+/** -1.81 -> '1.81 °C colder than normal' */
+function describeAnomaly(value) {
+  if (Math.abs(value) < 0.05) return 'about normal'
+  return `${Math.abs(value).toFixed(2)} °C ${value > 0 ? 'warmer' : 'colder'} than normal`
+}
+
+/** The model's calibrated cutoffs, coolest to warmest: '−1.1, −0.4, +0.35 and +1.0 °C' */
+function modelCutoffs(t) {
+  const fmt = (v) => `${v > 0 ? '+' : '−'}${Number.isInteger(v) ? Math.abs(v).toFixed(1) : Math.abs(v)}`
+  return `${fmt(t.extreme_cool)}, ${fmt(t.moderate_cool)}, ${fmt(t.moderate_warm)} and ${fmt(t.extreme_warm)} °C`
 }
 
 function useForecastData() {
@@ -241,7 +249,7 @@ export default function Forecast() {
           <li>
             <span>Risk tier</span>
             <TierPill tier={result.tier} />
-            <small>calibrated thresholds</small>
+            <small>model’s cutoffs</small>
           </li>
         </ol>
 
@@ -272,11 +280,16 @@ export default function Forecast() {
         <p className="kicker">Forecast for {formatMonth(result.targetMonth)}</p>
         <TierPill tier={result.tier} large />
         <p className="result-sentence">
-          The sea surface at {buoy.label} is expected to be {TIER_MEANING[result.tier]} (forecast:{' '}
-          {formatTemp(result.forecast)}).
+          The sea surface at {buoy.label} is forecast to be {describeAnomaly(result.forecast)}, which the model calls{' '}
+          {result.tier}.
         </p>
 
         <TierScale today={result.today} forecast={result.forecast} thresholds={data.thresholds} />
+        <p className="hint">
+          The scale shows the model’s cutoffs ({modelCutoffs(data.thresholds)}). They’re lower than the {LABEL_CUTOFFS}{' '}
+          cutoffs used to label readings, so rare extremes still get flagged. The Today and actual tiers below use the
+          standard {LABEL_CUTOFFS} cutoffs.
+        </p>
 
         <dl className="result-rows">
           <div>
