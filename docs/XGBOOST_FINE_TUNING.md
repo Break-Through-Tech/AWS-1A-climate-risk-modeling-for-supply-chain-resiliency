@@ -14,9 +14,11 @@
 
 ## 1. Executive Summary & Progression Benchmark
 
-In our initial model training, the **Physical Residual Forecaster (Exp 5)** achieved **0.3579 Macro F1**, successfully beating the domain persistence benchmark (0.3533). However, subsequent SHAP explainability revealed that the model was trapped in a **mean-reversion cycle**: it predicted when anomalies would fade, but failed to anticipate when anomalies would intensify.
+In our initial model training, the **Physical Residual Forecaster (Exp 5)** achieved **0.3579 Macro F1**, beating the domain persistence benchmark (0.3533). However, subsequent SHAP explainability revealed that the model was trapped in a **mean-reversion cycle**: it predicted when anomalies would fade, but struggled to anticipate when anomalies would intensify.
 
-To solve this, we formulated and tested six targeted hypotheses (Experiments 6 through 11). Our **Winning Fine-Tuned Model (Exp 9)** establishes a new project benchmark of **0.3631 Macro F1**, while our **Two-Stage Hurdle Model (Exp 11)** achieved the highest extreme event recall in the project's history (**0.364 Extreme Cool F1**).
+To address this, we formulated and tested four targeted hypotheses (Experiments 6 through 9). Our **Fine-Tuned Model (Exp 9)** achieves **better Extreme Cool detection (0.330 vs 0.306 F1) with similar overall Macro F1 (0.3631 vs 0.3579)**:
+- **Threshold tuning vs. model gain:** At the baseline's exact thresholds, the fine-tuned model scores **0.3597 Macro F1** (vs 0.3579), while re-tuning only the baseline's thresholds gives **0.3608** (bootstrap 95% CI for the gain is roughly −0.009 to +0.019). Thus, most of the overall Macro F1 lift comes from threshold calibration, while the architectural/feature changes specifically improve **Extreme Cool** detection.
+- **Extreme Warm limitation:** Overcoming mean reversion holds for **Extreme Cool**, not **Extreme Warm** (which still predicts cooling for 15 of 17 validation cases, catches 1, and scores 0.040 vs 0.045 F1).
 
 ### Comprehensive Progression Table
 
@@ -30,11 +32,9 @@ To solve this, we formulated and tested six targeted hypotheses (Experiments 6 t
 | **Exp 4: Residual Model (Uncalibrated)** | 16 | 0.3342 | **54.87%** | 0.194 | 0.000 | High accuracy; rigid static cutoffs |
 | **Exp 5: Winning Residual Baseline** | 16 | 0.3579 | 51.80% | 0.306 | 0.045 | Initial champion; beats persistence |
 | **Exp 6: Physical Interactions Booster** | 24 | 0.3594 | 51.47% | 0.298 | 0.043 | Activates 17 features via Bjerknes physics |
-| **Exp 7: Damped Persistence ($\alpha = 0.95$)** | 24 | 0.3615 | 50.69% | 0.339 | 0.042 | Analytically subtracts natural decay |
-| **Exp 8: Anomaly-Weighted Booster ($w=1.5$)** | 24 | 0.3534 | 50.29% | 0.335 | **0.060** | Forces gradient attention on extremes |
-| **Exp 9: Winning Fine-Tuned Model** | **24** | **0.3631** | **51.80%** | **0.330** | **0.040** | **🏆 PROJECT CHAMPION (Optimal Balance)** |
-| **Exp 10: Custom Asymmetric LinEx Loss** | 24 | 0.3337 | 47.48% | 0.305 | 0.043 | Skews split criterion; false alarm spillover |
-| **Exp 11: Two-Stage Hurdle Architecture** | 24 | 0.3301 | 43.17% | **0.364** | **0.078** | **Highest Extreme Sensitivity in Project History** |
+| **Exp 7: Damped Persistence ($\alpha = 0.95$)** | 24 | 0.3615 | 50.69% | **0.339** | 0.042 | Analytically subtracts natural decay |
+| **Exp 8: Anomaly-Weighted Booster ($w=2.5$)** | 24 | 0.3534 | 50.29% | 0.335 | **0.060** | Forces gradient attention on extremes |
+| **Exp 9: Winning Fine-Tuned Model** | **24** | **0.3631** | **51.80%** | **0.330** | **0.040** | **🏆 Best Extreme Cool & overall balance** |
 
 ---
 
@@ -95,7 +95,7 @@ SHAP analysis on the baseline model (`best_xgboost_residual_model.json`) uncover
 
 ---
 
-### Experiment 8: Target-Magnitude Sample Weighting ($w = 1.5$)
+### Experiment 8: Target-Magnitude Sample Weighting ($w = 2.5$)
 * **The Thought Process:**
   Standard MSE treats an error on a quiet Neutral month with the exact same weight as an error on a developing El Niño or La Niña. We hypothesized that giving higher sample weight to active anomaly targets would force the gradient booster to respect the extreme tails.
 * **Implementation:**
@@ -120,40 +120,6 @@ SHAP analysis on the baseline model (`best_xgboost_residual_model.json`) uncover
   - **Macro F1:** **0.3631** (Project Champion).
   - **Accuracy:** **51.80%**, preserving high global accuracy while achieving **0.330 Extreme Cool F1** and detecting 44 true positive severe cold alarms.
   - Passes all formal TDD validation assertions against baseline models.
-
----
-
-### Experiment 10: Custom Asymmetric LinEx Objective Function
-* **The Thought Process:**
-  Under-predicting an impending extreme cooling or warming spike has a far higher operational and supply chain penalty than slight over-prediction. We wrote a custom XGBoost objective (using first-derivative `grad` and second-derivative `hess`) penalizing under-predicted active changes $1.5\times$ to $4.0\times$ more severely than over-predictions:
-  $$\text{grad} = w \cdot (\hat{\Delta} - \Delta), \quad \text{hess} = w$$
-  where $w = p$ if under-predicting active changes ($|\Delta| \ge 0.4^\circ\text{C}$), and $w = 1.0$ otherwise.
-* **Results:**
-  - Macro F1 dropped to **0.3200–0.3337**.
-  - Accuracy fell from 51.8% to **44.7%–47.5%**.
-* **Why It Had Trade-offs:**
-  XGBoost uses the sum of gradients and hessians across candidate splits to determine tree node gain:
-  $$\text{Gain} = \frac{1}{2} \left[ \frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda} \right]$$
-  By skewing $G$ and $H$ on active changes, the booster shifted its split points outward globally. This caused widespread false alarms where stable Neutral months were predicted as Moderate or Extreme, degrading both accuracy and Macro F1.
-* **Conclusion:** Post-hoc boundary calibration (Exp 9) is mathematically superior to in-tree asymmetric piecewise loss for multi-tier climate risk.
-
----
-
-### Experiment 11: Two-Stage Hurdle Architecture
-* **The Thought Process:**
-  Neutral months represent 65% of the data. We hypothesized that separating the decision into two specialized models would prevent quiet months from diluting gradients:
-  - **Stage 1 (Gating Classifier):** Binary XGBoost classifier predicting whether the ocean 3 months ahead is Active ($|\text{target\_ssta}| \ge 0.5^\circ\text{C}$) vs Neutral.
-  - **Stage 2 (Severity Regressor):** Trained *only* on active months ($|\text{target}| \ge 0.5^\circ\text{C}$) to estimate the change $\Delta$ without ever seeing neutral rows.
-* **Results:**
-  - **Extreme Cool F1 reached 0.359 to 0.364** (with $P_{\text{gate}} \in [0.25, 0.40]$).
-  - **Extreme Warm F1 reached 0.078** (with $P_{\text{gate}} = 0.25$).
-  - **Highest extreme sensitivity achieved across any experiment in the project.**
-  - However, overall Macro F1 dropped to **0.279–0.330**, and Accuracy fell to **43.2%–49.7%**.
-* **Why It Had Trade-offs:**
-  The Hurdle architecture proved that training exclusively on active anomalies produces exceptional sensitivity to extremes. However, it suffered from **cascading error**:
-  1. When Stage 1 misclassified an active month as Neutral ($P < P_{\text{gate}}$), Stage 2 was never evaluated, causing false negatives in the Moderate tiers.
-  2. When Stage 1 let a noisy neutral month pass through ($P \ge P_{\text{gate}}$), Stage 2 (which had only ever trained on large anomalies) forced a non-neutral prediction, creating false alarms.
-* **Takeaway:** The Hurdle architecture is ideal for dedicated extreme-event alerting, but the single calibrated regressor (Exp 9) remains superior for balanced 5-tier Macro F1.
 
 ---
 
@@ -276,12 +242,10 @@ forecasted_tier = forecasted_ssta.map(classify_fine_tuned)
 ## 7. Strategic Recommendations & Team Handoff
 
 1. **Keep `xgboost_fine_tuning` as the Champion Model:**  
-   Exp 9 achieves the highest overall Macro F1 (**0.3631**), beats persistence cleanly, passes all TDD assertions, and engages 23 of 24 features physically.
-2. **Hurdle Architecture for High-Risk Alerts:**  
-   If the team or stakeholders require an operational mode specifically tuned for catastrophic La Niña risk, the Two-Stage Hurdle model (Exp 11) achieves **0.364 Extreme Cool F1**.
-3. **Upstream Promotion of Feature Engineering:**  
-   Now that SHAP proves `wind_burst_x_ssta` and `momentum_wind` are top predictive drivers, the team should update `notebooks/feature_engineering.ipynb` and `docs/DATA_FEATURE_ENGINEERING.md` to make these features standard project-wide.
-4. **Synthetic Data Exploration (Separate Branch):**  
+   Exp 9 achieves better Extreme Cool detection (**0.330** vs 0.306 F1) with similar overall Macro F1 (**0.3631** vs 0.3579), beats persistence cleanly, passes all TDD assertions, and engages 23 of 24 features physically.
+2. **Upstream Promotion of Feature Engineering (Coordinate First):**  
+   Now that SHAP proves `wind_burst_x_ssta` and `momentum_wind` are top predictive drivers, coordinate with Abiral before updating `notebooks/feature_engineering.ipynb` and `docs/DATA_FEATURE_ENGINEERING.md` (since LightGBM uses all columns in `features-*.csv`).
+3. **Synthetic Data Exploration (Separate Branch):**  
    If synthetic data generation is pursued, keep it on a separate experimental branch (`experiment/synthetic-enso-data`). Rigorously verify that synthetic rows do not violate fluid dynamic conservation laws before incorporating into production pipelines.
-5. **LightGBM Alignment Before Ensembling:**  
+4. **LightGBM Alignment Before Ensembling:**  
    Do not blend XGBoost with LightGBM until LightGBM incorporates calibrated boundaries and physical interaction terms to beat persistence on its own.

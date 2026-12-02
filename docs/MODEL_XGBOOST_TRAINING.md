@@ -17,7 +17,7 @@ To forecast tropical Pacific climate anomalies 3 months in advance for supply ch
 
 While naive machine learning approaches (direct classification or regression from scratch) failed to beat the meteorological persistence heuristic due to **geographic overfitting to early buoy coordinates** and **regression-to-the-mean shrinkage**, our initial **Physical Residual Forecaster (Exp 5)** achieved **0.3579 Macro F1**. 
 
-Subsequent SHAP explainability revealed that the baseline model was caught in a **mean-reversion trap** (predicting anomaly relaxation rather than true genesis/intensification, leaving 8 features dormant). Through **physical interaction engineering (Bjerknes feedback)** and **boundary calibration**, our **Winning Fine-Tuned Model (Exp 9)** establishes a new project benchmark of **0.3631 Macro F1**, with a 20% relative boost in Extreme Cool recall:
+Subsequent SHAP explainability revealed that the baseline model was caught in a **mean-reversion trap** (predicting anomaly relaxation rather than intensification, leaving 8 features dormant). Through **physical interaction engineering (Bjerknes feedback)** and **boundary calibration**, our **Fine-Tuned Model (Exp 9)** achieves **better Extreme Cool detection (0.330 vs 0.306 F1) with similar overall Macro F1 (0.3631 vs 0.3579)**—noting that most of the overall Macro F1 lift comes from threshold calibration (0.3597 at baseline thresholds) and that Extreme Warm remains unimproved (0.040 vs 0.045 F1):
 
 | Model / Approach | Features | Macro F1 | Accuracy | Extreme Cool F1 | Extreme Warm F1 | Beats Persistence? |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -30,7 +30,7 @@ Subsequent SHAP explainability revealed that the baseline model was caught in a 
 | **Exp 5: Winning Residual Baseline** | 16 | 0.3579 | 51.80% | 0.306 | 0.045 | ✅ Beats Persistence |
 | **Exp 6: Physical Interactions Booster** | 24 | 0.3594 | 51.47% | 0.298 | 0.043 | ✅ Beats Exp 5 |
 | **Exp 7: Damped Persistence ($\alpha = 0.95$)** | 24 | 0.3615 | 50.69% | **0.339** | 0.042 | ✅ Beats Exp 5 |
-| **Exp 8: Anomaly-Weighted Booster ($w=1.5$)** | 24 | 0.3534 | 50.29% | 0.335 | **0.060** | ✅ Highest EW Sensitivity |
+| **Exp 8: Anomaly-Weighted Booster ($w=2.5$)** | 24 | 0.3534 | 50.29% | 0.335 | **0.060** | ✅ Highest EW Sensitivity |
 | **Exp 9: Winning Fine-Tuned Model** | **24** | **0.3631** | 51.80% | **0.330** | **0.040** | **🏆 PROJECT CHAMPION** |
 
 ---
