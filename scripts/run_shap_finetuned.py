@@ -17,10 +17,10 @@ def add_features(df):
     d = df.copy()
     d["bjerknes_coupling"] = d["ssta"] * d["west_pac_zwind_anom"]
     d["thermal_acceleration"] = d["ssta_change1"] - (d["ssta_lag1"] - d["ssta_lag2"])
-    d["wind_divergence"] = d["basin_zwind_anom"] - d["west_pac_zwind_anom"]
-    d["momentum_wind"] = d["ssta_change3"] * d["zonal_wind_anom"]
+    d["wind_divergence"] = d["west_pac_zwind_anom"] - d["basin_zwind_anom"]
+    d["momentum_wind"] = d["ssta_change3"] * d["west_pac_zwind_anom"]
     d["air_sea_diff"] = d["air_temp_anom"] - d["ssta"]
-    d["nino_coupling"] = d["nino34_ssta"] * d["basin_zwind_anom"]
+    d["nino_coupling"] = d["nino34_ssta"] * d["west_pac_zwind_anom"]
     d["wpac_wind_positive"] = np.maximum(0, d["west_pac_zwind_anom"])
     d["wind_burst_x_ssta"] = d["wpac_wind_positive"] * d["ssta"]
     return d
