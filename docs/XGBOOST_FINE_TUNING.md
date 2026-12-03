@@ -26,10 +26,10 @@ To address this, we formulated and tested four targeted hypotheses (Experiments 
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Majority-Class (Dummy)** | 0 | 0.1325 | 49.51% | 0.000 | 0.000 | Zero-skill baseline |
 | **Persistence Baseline** | 1 | 0.3533 | 52.45% | 0.276 | 0.000 | Meteorological persistence benchmark |
-| **Exp 1: XGBClassifier (Full 36)** | 36 | 0.2848 | 50.82% | 0.053 | 0.000 | Overfit to buoy coordinates (`lat`/`lon`) |
-| **Exp 2: XGBRegressor (Full 36 $\rightarrow$ Tiers)** | 36 | 0.2271 | 48.92% | 0.000 | 0.000 | Variance shrinkage; never hit extremes |
-| **Exp 3: XGBClassifier (Physics 16, No Geo)** | 16 | 0.2913 | 49.97% | 0.111 | 0.000 | Fixed geo overfitting; argmax failed |
-| **Exp 4: Residual Model (Uncalibrated)** | 16 | 0.3342 | **54.87%** | 0.194 | 0.000 | High accuracy; rigid static cutoffs |
+| **Exp 1: XGBClassifier (Full 36)** | 36 | 0.2592 | 50.75% | 0.016 | 0.000 | Overfit to buoy coordinates (`lat`/`lon`) |
+| **Exp 2: XGBRegressor (Full 36 $\rightarrow$ Tiers)** | 36 | 0.2275 | 51.86% | 0.018 | 0.000 | Variance shrinkage; missed Extreme Warm |
+| **Exp 3: XGBClassifier (Physics 16, No Geo)** | 16 | 0.2987 | 45.98% | 0.213 | 0.000 | Fixed geo overfitting; argmax failed |
+| **Exp 4: Residual Model (Uncalibrated)** | 16 | 0.3342 | **54.87%** | 0.193 | 0.000 | High accuracy; rigid static cutoffs |
 | **Exp 5: Winning Residual Baseline** | 16 | 0.3579 | 51.80% | 0.306 | 0.045 | Initial champion; beats persistence |
 | **Exp 6: Physical Interactions Booster** | 24 | 0.3594 | 51.47% | 0.298 | 0.043 | Activates 17 features via Bjerknes physics |
 | **Exp 7: Damped Persistence ($\alpha = 0.95$)** | 24 | 0.3615 | 50.69% | **0.339** | 0.042 | Analytically subtracts natural decay |
@@ -51,11 +51,11 @@ SHAP analysis on the baseline model (`best_xgboost_residual_model.json`) uncover
 
 ### Why Did the Baseline Model Fall into This Trap?
 1. **Historical Class Imbalance in Training (1980–1993):**
-   In the historical training record, 66% of warm months naturally decayed back toward neutral. Only 49 mooring-months exhibited accelerating warming.
+   In the historical training record, **65.7%** (663 of 1,009) of warm months (`ssta > 0°C`) naturally decayed back toward neutral. Among already-warm rows (`ssta > 0.3°C`, 548 rows), only **49** mooring-months exhibited accelerating warming (`target_ssta > ssta + 0.5°C`).
 2. **Greedy Node Splitting Under Standard MSE:**
-   With a shallow tree budget (`max_depth = 2`), standard squared error greedily split on `ssta` at the root node. To minimize global squared error across the dominant 65% neutral majority, the booster learned that predicting negative $\Delta$ whenever $\text{ssta} > 0$ was the globally optimal strategy.
+   With a shallow tree budget (`max_depth = 2`), standard squared error greedily split on `ssta` at the root node. To minimize global squared error across the dominant 65.09% neutral majority, the booster learned that predicting negative $\Delta$ whenever $\text{ssta} > 0$ was the globally optimal strategy.
 3. **The Missing Physics (Bjerknes Feedback):**
-   In real ocean dynamics, warming amplifies when sea surface temperatures interact non-linearly with western Pacific westerly wind bursts ($T \times U$). In the 49 training months where warming accelerated, `west_pac_zwind_anom` was nearly $3\times$ higher ($+1.196$ vs $+0.428$). However, shallow depth-2 trees did not have the branch budget to construct this multiplicative interaction from isolated linear features.
+   In real ocean dynamics, warming amplifies when sea surface temperatures interact non-linearly with western Pacific westerly wind bursts ($T \times U$). In those 49 accelerating warming rows (`ssta > 0.3°C`), `west_pac_zwind_anom` averaged **+1.196 m/s** vs **+0.430 m/s** for decaying warm rows (`ssta > 0.3°C`, `target_ssta < ssta`). However, shallow depth-2 trees did not have the branch budget to construct this multiplicative interaction from isolated linear features.
 
 ---
 
@@ -76,8 +76,8 @@ SHAP analysis on the baseline model (`best_xgboost_residual_model.json`) uncover
   - `wind_burst_x_ssta = max(0, west_pac_zwind_anom) * ssta` (Rectified Bjerknes trigger)
 * **Results & Why It Worked:**
   - Macro F1 rose from **0.3579 to 0.3594**.
-  - **17 features became active** (up from only 8).
-  - Features like `momentum_wind` and `wind_divergence` ranked among the top 5 split drivers by gain, breaking the tree's sole dependence on `ssta`.
+  - **19 of 24 features became active** (up from 8 of 16), both by gain and by SHAP.
+  - `wind_burst_x_ssta` ranked #4 by gain and `momentum_wind` ranked #3 by mean |SHAP|, breaking the tree's sole dependence on `ssta`.
 
 ---
 
@@ -121,6 +121,10 @@ SHAP analysis on the baseline model (`best_xgboost_residual_model.json`) uncover
   - **Accuracy:** **51.80%**, preserving high global accuracy while achieving **0.330 Extreme Cool F1** and detecting 44 true positive severe cold alarms.
   - Passes all formal TDD validation assertions against baseline models.
 
+| Confusion Matrix Comparison (Exp 5 vs Exp 9) | Fine-Tuned Feature Importance (Gain) |
+| :---: | :---: |
+| ![Fine-Tuned Confusion Matrix](../reports/figures/xgboost_fine_tuning/confusion_matrix_finetuned.png) | ![Fine-Tuned Feature Importance](../reports/figures/xgboost_fine_tuning/feature_importance_finetuned.png) |
+
 ---
 
 ## 4. SHAP Explainability: How the Model Works Now vs. The Baseline
@@ -131,23 +135,23 @@ Using `shap.TreeExplainer` on the validation dataset (1,529 rows), we compared f
 
 | Feature | Baseline Impact (°C) | Fine-Tuned Impact (°C) | Push Direction Correlation ($r$) | Physical Meaning in Fine-Tuned Model |
 | :--- | :---: | :---: | :---: | :--- |
-| `ssta` | 0.1242 | 0.1289 | -0.967 | Primary thermal anchor (relaxation pull) |
-| `ssta_lag3` | 0.0614 | 0.0404 | -0.562 | 90-day memory baseline |
-| **`wind_burst_x_ssta`** | **0.0000 (absent)**| **0.0155** | **-0.126** | **#3 Feature Overall: Non-linear Bjerknes wind burst trigger** |
-| **`ssta_change3`** | 0.0019 | **0.0150** | **+0.599** | **#4 Feature Overall: 3-month thermal velocity (warming momentum)** |
-| `basin_zwind_anom` | 0.0030 | 0.0142 | -0.105 | Basin-scale trade wind forcing |
-| `nino34_ssta` | 0.0000 (dead) | 0.0133 | -0.051 | Macro equatorial Pacific ENSO index |
-| **`momentum_wind`** | **0.0000 (absent)**| **0.0116** | **-0.441** | **Coupled wind shear and 3-month thermal trajectory** |
-| `west_pac_zwind_anom`| 0.0412 | 0.0101 | +0.303 | Western Pacific zonal wind anomaly |
+| `ssta` | 0.1242 | 0.1242 | -0.971 | Primary thermal anchor (relaxation pull) |
+| `ssta_lag3` | 0.0614 | 0.0419 | -0.543 | 90-day memory baseline |
+| **`wind_burst_x_ssta`** | **0.0000 (absent)** | **0.0155** | **-0.122** | **#3 Feature Overall: Non-linear Bjerknes wind burst trigger** |
+| **`ssta_change3`** | 0.0019 | **0.0150** | **+0.597** | **#4 Feature Overall: 3-month thermal velocity (warming momentum)** |
+| `basin_zwind_anom` | 0.0030 | 0.0148 | -0.110 | Basin-scale trade wind forcing |
+| `nino34_ssta` | 0.0000 (dead) | 0.0133 | -0.053 | Macro equatorial Pacific ENSO index |
+| **`momentum_wind`** | **0.0000 (absent)** | **0.0127** | **-0.415** | **Coupled wind shear and 3-month thermal trajectory** |
+| `west_pac_zwind_anom` | 0.0412 | 0.0102 | +0.302 | Western Pacific zonal wind anomaly |
 | `ssta_roll3` | 0.0000 (dead) | 0.0100 | -0.658 | 3-month moving average thermal baseline |
-| **`nino_coupling`** | **0.0000 (absent)**| **0.0077** | **+0.375** | **Niño 3.4 $\times$ Western Pacific wind burst interaction** |
-| **`wind_divergence`**| **0.0000 (absent)**| **0.0064** | **+0.497** | **Zonal wind shear across the equatorial basin** |
-| `basin_ssta` | 0.0000 (dead) | 0.0054 | +0.194 | Basin-wide sea surface temperature anomaly |
+| **`nino_coupling`** | **0.0000 (absent)** | **0.0077** | **+0.417** | **Niño 3.4 $\times$ Western Pacific wind burst interaction** |
+| `basin_ssta` | 0.0000 (dead) | 0.0069 | +0.165 | Basin-wide sea surface temperature anomaly |
+| **`wind_divergence`** | **0.0000 (absent)** | **0.0069** | **+0.268** | **Zonal wind shear across the equatorial basin** |
 
 ```text
 [Feature Utilization Comparison]
 Baseline Model:   8 of 16 features active (50% were dead: basin_ssta, ssta_change1, nino34_ssta, etc.)
-Fine-Tuned Model: 23 of 24 features active (96% active; 19 features have impact > 0.001°C)
+Fine-Tuned Model: 23 of 24 features active (96% active; 20 features have impact > 0.001°C)
 ```
 
 #### Global Feature Impact Visualizations
@@ -162,23 +166,23 @@ Fine-Tuned Model: 23 of 24 features active (96% active; 19 features have impact 
 #### Case 1: Improved Extreme Cool Caught by Fine-Tuned Model (`0_-95`, Feb 1995)
 *The baseline model missed this event (predicting Moderate Cool); the fine-tuned model correctly triggered the Extreme Cool alarm.*
 - **Current State:** $\text{ssta} = -1.12^\circ\text{C}$ (Moderate Cool)
-- **Baseline Model:** Predicted $\Delta = +0.33^\circ\text{C} \implies \text{Forecast} = -0.79^\circ\text{C}$ (**Moderate Cool — False Negative**)
-- **Fine-Tuned Model:** Predicted $\Delta = +0.17^\circ\text{C} \implies \text{Forecast} = -0.95^\circ\text{C}$ (**Extreme Cool — True Positive**)
+- **Baseline Model:** Predicted $\Delta = +0.18^\circ\text{C} \implies \text{Forecast} = -0.94^\circ\text{C}$ (**Moderate Cool — False Negative** under baseline cutoff $\le -1.10^\circ\text{C}$)
+- **Fine-Tuned Model:** Predicted $\Delta = +0.17^\circ\text{C} \implies \text{Forecast} = -0.95^\circ\text{C}$ (**Extreme Cool — True Positive** under calibrated cutoff $\le -0.95^\circ\text{C}$)
 - **Ground Truth 3 Months Later:** $-3.30^\circ\text{C}$ (**Extreme Cool**)
 - **Waterfall Decomposition:**  
   ![Waterfall Improved Extreme Cool](../reports/figures/shap/xgboost_finetuned/waterfall_improved_extreme_cool.png)
 - **SHAP Explanation:**  
-  While current temperature pushed toward the mean ($+0.242^\circ\text{C}$), `ssta_change3 = -1.70^\circ\text{C}$ pushed back by **$-0.103^\circ\text{C}$** and `momentum_wind` pushed by **$-0.024^\circ\text{C}$**. The fine-tuned model recognized that rapid cooling momentum was accelerating, preventing the booster from prematurely relaxing the forecast into Moderate Cool.
+  While current temperature pushed toward the mean ($+0.245^\circ\text{C}$), `ssta_change3 = -1.70^\circ\text{C}` pushed back by **$-0.103^\circ\text{C}$** and `momentum_wind` pushed by **$-0.024^\circ\text{C}$**. The fine-tuned model recognized that rapid cooling momentum was accelerating, preventing the booster from prematurely relaxing the forecast into Moderate Cool.
 
 #### Case 2: Developing Anomaly Dilemma (`0_-170`, Jul 1994)
 *The classic missed warming case from the explainability notebook.*
 - **Current State:** $\text{ssta} = +0.62^\circ\text{C}$ (Moderate Warm)
-- **Fine-Tuned Forecast:** $\widehat{\Delta} = -0.08^\circ\text{C} \implies \text{Forecast} = +0.53^\circ\text{C}$ (**Moderate Warm**)
+- **Fine-Tuned Forecast:** $\widehat{\Delta} = -0.09^\circ\text{C} \implies \text{Forecast} = +0.53^\circ\text{C}$ (**Moderate Warm**)
 - **Ground Truth 3 Months Later:** $+2.34^\circ\text{C}$ (**Extreme Warm**)
 - **Waterfall Decomposition:**  
   ![Waterfall Missed Extreme Warm](../reports/figures/shap/xgboost_finetuned/waterfall_missed_extreme_warm.png)
 - **SHAP Explanation:**  
-  In July 1994, surface westerly wind bursts had barely begun ($U_{\text{wpac}} = +0.08$ m/s), and 3 months prior (April 1994), `ssta_lag3` was $-1.07^\circ\text{C}$ (cool). Because surface atmospheric indicators had not yet registered the impending Kelvin wave traveling subsurface, the model predicted relaxation. One month later (August 1994), surface indicators registered the surge ($\text{ssta} = +1.49^\circ\text{C}$), and the fine-tuned model successfully sounded the Extreme Warm alarm ($\text{forecast} = +1.12^\circ\text{C}$, actual $+2.81^\circ\text{C}$).
+  In July 1994, surface westerly wind bursts had barely begun ($U_{\text{wpac}} = +0.09$ m/s), and 3 months prior (April 1994), `ssta_lag3` was $-1.07^\circ\text{C}$ (cool). Because surface atmospheric indicators had not yet registered the impending Kelvin wave traveling subsurface, the model predicted relaxation. One month later (August 1994), surface indicators registered the surge ($\text{ssta} = +1.49^\circ\text{C}$), and the fine-tuned model successfully sounded the Extreme Warm alarm ($\text{forecast} = +1.12^\circ\text{C}$, actual $+2.81^\circ\text{C}$).
 
 ---
 
@@ -198,44 +202,7 @@ The model maintains balanced skill across the entire 12,000 km equatorial array 
 
 ## 6. How to Load and Use the Champion Model
 
-```python
-import xgboost as xgb
-import pandas as pd
-import numpy as np
-
-# 1. Load exported model artifact
-model = xgb.XGBRegressor()
-model.load_model("models/best_xgboost_finetuned_model.json")
-
-# 2. Add engineered physical interaction features
-def add_engineered_features(df):
-    d = df.copy()
-    d["bjerknes_coupling"] = d["ssta"] * d["west_pac_zwind_anom"]
-    d["thermal_acceleration"] = d["ssta_change1"] - (d["ssta_lag1"] - d["ssta_lag2"])
-    d["wind_divergence"] = d["west_pac_zwind_anom"] - d["basin_zwind_anom"]
-    d["momentum_wind"] = d["ssta_change3"] * d["west_pac_zwind_anom"]
-    d["air_sea_diff"] = d["air_temp_anom"] - d["ssta"]
-    d["nino_coupling"] = d["nino34_ssta"] * d["west_pac_zwind_anom"]
-    d["wpac_wind_positive"] = np.maximum(0, d["west_pac_zwind_anom"])
-    d["wind_burst_x_ssta"] = d["wpac_wind_positive"] * d["ssta"]
-    return d
-
-df_features = add_engineered_features(raw_buoy_df)
-
-# 3. Predict 3-month delta and recompose future anomaly
-pred_delta = model.predict(df_features[FEATURES_ENG])
-forecasted_ssta = df_features["ssta"] + pred_delta
-
-# 4. Map to calibrated operational risk tiers
-def classify_fine_tuned(a):
-    if a >= 1.10:   return "Extreme Warm"
-    if a >= 0.35:   return "Moderate Warm"
-    if a <= -0.95:  return "Extreme Cool"
-    if a <= -0.45:  return "Moderate Cool"
-    return "Neutral"
-
-forecasted_tier = forecasted_ssta.map(classify_fine_tuned)
-```
+The champion model artifact is saved at `models/best_xgboost_finetuned_model.json` and uses the 24 physical + interaction features exported by `notebooks/feature_engineering.ipynb` (`data/processed/features-val.csv`) via `model.get_booster().feature_names`, recomposing `forecasted_ssta = df["ssta"] + model.predict(...)` and applying the calibrated thresholds (`>= 1.10`, `>= 0.35`, `<= -0.95`, `<= -0.45`).
 
 ---
 
@@ -243,8 +210,8 @@ forecasted_tier = forecasted_ssta.map(classify_fine_tuned)
 
 1. **Keep `xgboost_fine_tuning` as the Champion Model:**  
    Exp 9 achieves better Extreme Cool detection (**0.330** vs 0.306 F1) with similar overall Macro F1 (**0.3631** vs 0.3579), beats persistence cleanly, passes all TDD assertions, and engages 23 of 24 features physically.
-2. **Upstream Promotion of Feature Engineering (Coordinate First):**  
-   Now that SHAP proves `wind_burst_x_ssta` and `momentum_wind` are top predictive drivers, coordinate with Abiral before updating `notebooks/feature_engineering.ipynb` and `docs/DATA_FEATURE_ENGINEERING.md` (since LightGBM uses all columns in `features-*.csv`).
+2. **Upstream Promotion & LightGBM Coordination:**  
+   The 8 physical interaction terms are now included in [`notebooks/feature_engineering.ipynb`](../notebooks/feature_engineering.ipynb) (44 features total, documented in [`docs/FORECAST_FEATURES.md`](FORECAST_FEATURES.md)). Coordinate with Abiral before re-running [`notebooks/model_lightgbm_training.ipynb`](../notebooks/model_lightgbm_training.ipynb), since it currently uses `drop(columns=drop_cols)` and will ingest all 44 columns instead of the original 36 unless filtered.
 3. **Synthetic Data Exploration (Separate Branch):**  
    If synthetic data generation is pursued, keep it on a separate experimental branch (`experiment/synthetic-enso-data`). Rigorously verify that synthetic rows do not violate fluid dynamic conservation laws before incorporating into production pipelines.
 4. **LightGBM Alignment Before Ensembling:**  

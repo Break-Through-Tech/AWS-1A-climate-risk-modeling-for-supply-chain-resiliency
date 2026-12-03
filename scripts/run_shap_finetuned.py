@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -7,11 +7,18 @@ import pandas as pd
 import xgboost as xgb
 import shap
 
-OUT_DIR = "reports/figures/shap/xgboost_finetuned"
-os.makedirs(OUT_DIR, exist_ok=True)
+REPO_ROOT = Path(__file__).resolve().parents[1]
+VAL_PATH = REPO_ROOT / "data" / "processed" / "features-val.csv"
+MODEL_PATH = REPO_ROOT / "models" / "best_xgboost_finetuned_model.json"
+OUT_DIR = REPO_ROOT / "reports" / "figures" / "shap" / "xgboost_finetuned"
+OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# 1. Load data
-val = pd.read_csv("data/processed/features-val.csv")
+# 1. Load data (match notebook target-completeness filter)
+val = (
+    pd.read_csv(VAL_PATH)
+    .dropna(subset=["target_risk", "target_ssta", "current_risk"])
+    .reset_index(drop=True)
+)
 
 def add_features(df):
     d = df.copy()
@@ -38,24 +45,16 @@ features_fine = features_base + [
     "momentum_wind", "air_sea_diff", "nino_coupling", "wpac_wind_positive", "wind_burst_x_ssta"
 ]
 
-# 2. Load models
-m_base = xgb.XGBRegressor()
-m_base.load_model("models/best_xgboost_residual_model.json")
-
+# 2. Load fine-tuned model and verify feature contract
 m_fine = xgb.XGBRegressor()
-m_fine.load_model("models/best_xgboost_finetuned_model.json")
+m_fine.load_model(MODEL_PATH)
+assert m_fine.get_booster().feature_names == features_fine, "Feature list or order differs from training"
 
 # 3. Compute SHAP explanations
-X_base = val[features_base]
 X_fine = val_eng[features_fine]
-
-explainer_base = shap.TreeExplainer(m_base)
-exp_base = explainer_base(X_base)
-
 explainer_fine = shap.TreeExplainer(m_fine)
 exp_fine = explainer_fine(X_fine)
 
-print("Baseline SHAP shape:", exp_base.values.shape)
 print("Fine-tuned SHAP shape:", exp_fine.values.shape)
 
 # Helper for saving
@@ -68,19 +67,19 @@ def save_fig(path):
 # 4. Summary Bar Plot
 shap.plots.bar(exp_fine, max_display=len(features_fine), show=False)
 plt.title("Fine-Tuned XGBoost: Average Impact on Predicted 3-Month Change Δ (°C)", fontsize=11, fontweight="bold")
-save_fig(os.path.join(OUT_DIR, "bar.png"))
+save_fig(OUT_DIR / "bar.png")
 
 # 5. Summary Beeswarm Plot
 shap.plots.beeswarm(exp_fine, max_display=len(features_fine), show=False)
 plt.title("Fine-Tuned XGBoost: Feature Value vs SHAP Push on Δ (°C)", fontsize=11, fontweight="bold")
-save_fig(os.path.join(OUT_DIR, "beeswarm.png"))
+save_fig(OUT_DIR / "beeswarm.png")
 
 # 6. Dependence Plots
 # Top 4 features + momentum_wind
 for feat in ["ssta", "ssta_lag3", "wind_burst_x_ssta", "momentum_wind"]:
     shap.plots.scatter(exp_fine[:, feat], show=False)
     plt.title(f"Fine-Tuned XGBoost: Dependence Plot for {feat}", fontsize=11, fontweight="bold")
-    save_fig(os.path.join(OUT_DIR, f"dependence_{feat}.png"))
+    save_fig(OUT_DIR / f"dependence_{feat}.png")
 
 # 7. Waterfall Plots
 val_eng["pred_delta_fine"] = m_fine.predict(X_fine)
@@ -112,6 +111,6 @@ for site, ym, file_stem, label in WATERFALL_CASES:
     )
     shap.plots.waterfall(exp_fine[row_idx], max_display=10, show=False)
     plt.title(title, fontsize=9)
-    save_fig(os.path.join(OUT_DIR, f"waterfall_{file_stem}.png"))
+    save_fig(OUT_DIR / f"waterfall_{file_stem}.png")
 
 print("All plots generated successfully!")
