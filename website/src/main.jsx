@@ -5,6 +5,7 @@ import Layout from './components/Layout.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import Eda from './pages/Eda.jsx'
 import Forecast from './pages/Forecast.jsx'
+import Home from './pages/home/Home.jsx'
 import './styles.css'
 
 // HashRouter keeps every page working on a static host (GitHub Pages, S3)
@@ -14,7 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<ComingSoon title="See El Niño coming, three months early" />} />
+          <Route index element={<Home />} />
           <Route path="buoy-map" element={<ComingSoon title="Buoy map" />} />
           <Route path="forecast" element={<Forecast />} />
           <Route path="results" element={<ComingSoon title="Results" />} />
