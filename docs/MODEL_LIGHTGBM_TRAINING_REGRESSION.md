@@ -1,6 +1,6 @@
 # Model Training Decisions & Experiments
 
-**Current main hyperparameters**
+**Original training notebook hyperparameters**
 
 | Setting | Value |
 | --- | --- |
@@ -73,7 +73,7 @@ Score Dummy, Persistence, and binned absolute LightGBM on val and test.
 The model makes smaller errors on training data than on validation data. Stronger regularization and slower learning were tried to see whether they help on later years.
 
 **Experiment history**  
-An earlier, more aggressive regularized config was tried (`learning_rate=0.02`, `min_child_samples=40`, higher L1/L2, 300 rounds). Val Macro F1 stayed ~flat (~0.22). The notebook now uses the milder regularized set documented at the top of this file (`lr=0.04`, `min_child_samples=25`, etc.).
+An earlier, more aggressive regularized config was tried (`learning_rate=0.02`, `min_child_samples=40`, higher L1/L2, 300 rounds). Val Macro F1 stayed around 0.22. The original training notebook uses the milder settings documented at the top of this file (`learning_rate=0.04`, `min_child_samples=25`, etc.). The fine-tuning notebook starts from those settings before running the Optuna search.
 
 **Results (absolute model, current params)**  
 
@@ -95,7 +95,7 @@ Keep the current notebook params as the shared default for absolute and delta ru
 Humidity, month sin/cos, and historical local wind lags/rolls add noise more than signal for 3-month-ahead SSTA. Dropping them may match or beat the full feature model.
 
 **Experiment**  
-Absolute LightGBM; only feature subsets change. Feature-experiment cells currently use `num_boost_round=100` (not the main model's 250)—compare subsets relative to each other, not 1:1 with the main model.
+The original training notebook compares feature subsets for absolute SSTA prediction using a 100-round limit. The main absolute model uses a 250-round limit. Compare the subsets with each other under their shared budget. The later fine-tuning notebook uses a delta target and 36 rounds for its controlled experiments.
 
 | Set | # | Change |
 | --- | --- | --- |
@@ -178,30 +178,68 @@ Predicting the change from today's anomaly does better than direct prediction on
 **Conclusion**  
 **Prefer the residual / delta target** over absolute `target_ssta` for LightGBM going forward. Keep absolute training only as a reference baseline.
 
+### Controlled validation experiments
+
+Section 5 of the fine-tuning notebook compares four independent changes against the saved Optuna winner (trial 26, 36 rounds). The experiments share the same fitting parameters, validation rows, and risk cutoffs. Part 6 ranks all eight forecasts at the fixed cutoffs, then compares the original and physical-interaction models using classification reports and confusion matrices. [Model comparison](../notebooks/model_lightgbm_fine_tuning.ipynb#6-model-comparison)
+
+The physical-interactions experiment ranked first on validation at 0.3548 Macro F1, ahead of Persistence (0.3533) and the tuned control (0.3503). The original LightGBM had the lowest RMSE in the comparison (0.7208°C). Humidity removal, the 16-feature physical subset, and sample weighting lowered Macro F1 relative to the control. Extreme Warm recall stayed at zero of 17 for the control and all four experiments. The interaction result is a small improvement on the validation period and applies to the three added features together.
+
 ---
 
-## 7. Best configuration to keep (for now)
+## 7. LightGBM fine-tuning, cutoff calibration, and final holdout
 
-| Choice | Keep |
+### What fine-tuning achieved
+
+At the original cutoffs, Optuna improved validation Macro F1 by 0.0541 and physical interactions added 0.0044 using unrounded scores. The interaction fit beat Persistence by 0.0015 and raised accuracy from 54.48% to 56.25% compared with the original. Both changes increased RMSE slightly compared with the preceding fit. Humidity removal, the 16-feature physical subset, and sample weighting changed Macro F1 by −0.0014, −0.0087, and −0.0175 relative to the Optuna control, respectively. The control and all four variants missed every validation Extreme Warm case at fixed cutoffs.
+
+| Validation forecast (fixed cutoffs) | Macro F1 | RMSE (°C) |
+| --- | ---: | ---: |
+| Dummy | 0.1325 | 0.8590 |
+| Persistence | 0.3533 | 0.7817 |
+| Original LightGBM delta | 0.2962 | 0.7208 |
+| Optuna-tuned LightGBM | 0.3503 | 0.7256 |
+| Physical interactions | 0.3548 | 0.7277 |
+
+### Why calibrate the cutoffs separately
+
+The regressor minimizes squared temperature error, while risk assessment gives each tier equal weight in Macro F1. To measure the effect of the binning rule, we froze the winning regressor and used the exact same validation SSTA predictions and stored target labels for all 81 cutoff combinations. Each extreme cutoff could move by ±0.25°C and each moderate cutoff by ±0.15°C. The grid included the fixed cutoffs, and ties favored the smallest total change before ordering by cutoff tuple.
+
+Calibration raised validation Macro F1 from 0.3548 to 0.3726 (+0.0179). Accuracy declined from 56.25% to 54.48%, and RMSE stayed at 0.7277°C. Extreme Cool recall improved from 19 to 30 of 110, with lower precision. Extreme Warm recall rose from zero to 1 of 17, with precision of 1 in 16 predictions.
+
+### What generalized to the holdout
+
+| Test forecast | Macro F1 | Accuracy | RMSE (°C) |
+| --- | ---: | ---: | ---: |
+| Dummy | 0.1241 | 0.4496 | 1.5931 |
+| Persistence | 0.3077 | 0.4380 | 1.2120 |
+| Original LightGBM delta | **0.3738** | **0.5605** | **0.9667** |
+| Fine-tuned LightGBM (fixed) | 0.3313 | 0.4899 | 1.0891 |
+| Fine-tuned LightGBM (calibrated) | 0.3279 | 0.4726 | 1.0891 |
+
+The fine-tuned model beat Persistence with either set of cutoffs. Its validation gains over the original LightGBM did not generalize. The original model led on all three holdout metrics. Calibration lowered the fine-tuned model's holdout Macro F1 by 0.0034, even though it increased Extreme Warm detections from 100 to 111 of 169. Both models missed all seven Extreme Cool cases.
+
+The holdout represents 15 forecast months, with 169 Extreme Warm observations compared with 17 in validation. Part 7 selects cutoffs using the physical-interaction validation forecasts. Part 8 applies both cutoff sets to the same fine-tuned holdout forecasts and uses fixed cutoffs for Dummy, Persistence, and the original LightGBM. [Holdout results](../notebooks/model_lightgbm_fine_tuning.ipynb#8-final-evaluation-and-export)
+
+### Frozen configuration and reproducibility
+
+| Setting | Value |
 | --- | --- |
-| Task | Regression on **`target_ssta − ssta`**, reconstruct absolute SSTA, then NOAA binning |
-| Algorithm | LightGBM regressor |
-| Features | **TRIMMED (23)** or **PHYSICAL (16)** preferred over FULL (36) for absolute runs; re-check under delta next |
-| Hyperparams | Current notebook set (`lr=0.04`, `num_leaves=8`, `max_depth=7`, …) |
-| Must-beat baselines | Dummy + Persistence on **val and test** |
+| Training target | `target_ssta - ssta`, squared-error LightGBM regression, reconstruct `ssta + predicted_delta` |
+| Features | Original 36 plus `ssta * west_pac_zwind_anom`, `ssta_change3 * west_pac_zwind_anom`, and `ssta_change1 - (ssta_lag1 - ssta_lag2)`. The exported metadata lists all 39 in order. |
+| Optuna settings | Trial 26, `learning_rate=0.020737043156998803`, `max_depth=6`, `num_leaves=26`, `min_child_samples=48`, `lambda_l1=1.0020357844977343`, `lambda_l2=5.687559186846208` |
+| Fitting | 36 rounds, train only, no sample weighting or early stopping. Original comparator uses round 69 selected during validation. |
+| Fixed cutoffs (°C) | −1.50, −0.50, 0.50, 1.50 |
+| Calibrated cutoffs (°C) | −1.25, −0.35, 0.50, 1.25 |
+| Seeds | Optuna TPE 42. LightGBM defaults `seed=0`, `data_random_seed=1`, `feature_fraction_seed=2`, `bagging_seed=3`, `drop_seed=4`, `objective_seed=5`, `extra_seed=6`. |
+| Versions | Python 3.13.9, LightGBM 4.7.0, Optuna 5.1.0, NumPy 2.3.5, pandas 2.3.3, scikit-learn 1.7.2, Matplotlib 3.10.6 |
 
-**Still open / investigate next**
-
-1. Close the remaining Val Macro F1 gap to Persistence (TRIMMED/PHYSICAL + delta, sample weights, or threshold calibration).  
-2. Extreme Warm recall on val (still ~0).  
-3. Re-run feature-set experiments with the **delta** label so subset comparisons match the better objective.  
-4. Align feature-experiment `num_boost_round` with the main model (250) so budgets stay fair.
+The notebook exports the validation winner to `models/lightgbm_fine_tuned.txt` and saves the ordered features and both cutoff sets in `models/lightgbm_fine_tuned.json`. Its default run skips the test CSV. Set `run_final_test = True` to reproduce the saved holdout table.
 
 ---
 
 ## One-line summary
 
-Residual LightGBM (`pred = ssta + Δ`) beats absolute regression and beats Persistence on **test** Macro F1, but **Persistence still leads on validation Macro F1**.
+In the original experiment, residual LightGBM (`pred = ssta + Δ`) improved on absolute regression on both splits. It beat Persistence on test Macro F1, and Persistence led on validation.
 
 ---
 
