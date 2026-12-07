@@ -1,7 +1,7 @@
 const STEPS = [
   {
     title: 'Buoys read the ocean',
-    body: 'About 70 buoys near the equator record water temperature, air temperature, wind and humidity every day.',
+    body: '62 buoys near the equator record water temperature, air temperature, wind and humidity every day.',
   },
   {
     title: 'Spot what’s unusual',

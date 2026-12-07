@@ -1,12 +1,20 @@
-// Photos go in images/team/ and are imported here. Adding pictures in a future PR.
+import abiralPhoto from './images/team/abiral-shrestha.jpg'
+import danielPhoto from './images/team/daniel-olusheki.jpg'
+import dharaaPhoto from './images/team/dharaa.jpg'
+import jasminePhoto from './images/team/jasmine-mccray.jpg'
+import jenniferPhoto from './images/team/jennifer-yamashita.jpg'
+import karinaPhoto from './images/team/karina-villalobos-hernandez.jpg'
+import sdhariPhoto from './images/team/sdhari-hardy.jpg'
+
+// Photos go in images/team/ and are imported here.
 const MEMBERS = [
-  { name: 'Dharaa LNU', photo: null },
-  { name: 'Daniel Olusheki', photo: null },
-  { name: 'Karina Villalobos Hernandez', photo: null },
-  { name: 'Jennifer Yamashita', photo: null },
-  { name: 'Abiral Shrestha', photo: null },
-  { name: 'S’dhari Hardy', photo: null },
-  { name: 'Jasmine McCray', photo: null },
+  { name: 'Dharaa LNU', photo: dharaaPhoto },
+  { name: 'Daniel Olusheki', photo: danielPhoto },
+  { name: 'Karina Villalobos Hernandez', photo: karinaPhoto },
+  { name: 'Jennifer Yamashita', photo: jenniferPhoto },
+  { name: 'Abiral Shrestha', photo: abiralPhoto },
+  { name: 'S’dhari Hardy', photo: sdhariPhoto },
+  { name: 'Jasmine McCray', photo: jasminePhoto },
 ]
 
 const SUPPORT = [

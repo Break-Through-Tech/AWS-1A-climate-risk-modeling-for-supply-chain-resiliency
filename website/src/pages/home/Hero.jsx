@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import buoyPhoto from './images/buoy-noaa.jpg'
+import buoyPhoto from './images/tao-buoy.jpg'
 
 // The site uses hash URLs (/#/forecast), so an in-page link like href="#basics" would change
 // the page instead of scrolling. Scroll to the next section with JavaScript instead.
@@ -29,16 +29,20 @@ export default function Hero() {
       <figure className="home-hero-image">
         <img
           src={buoyPhoto}
-          alt="A yellow NOAA weather buoy with solar panels and wind sensors floating in the open ocean."
-          width="563"
-          height="700"
+          alt="Crew in orange safety vests on the deck of a NOAA ship lower an orange-and-white TAO buoy toward the Pacific Ocean."
+          width="620"
+          height="465"
         />
         <figcaption>
-          A NOAA buoy measuring the ocean and air.
+          A TAO buoy, like the ones in our data, going into the Pacific.
           <span className="home-photo-credit">
             Photo:{' '}
-            <a href="https://www.ndbc.noaa.gov/station_page.php?station=46026" target="_blank" rel="noreferrer">
-              NOAA National Data Buoy Center
+            <a
+              href="https://www.climate.gov/news-features/blogs/enso/dearest-tao-love-letter-marine-based-observations"
+              target="_blank"
+              rel="noreferrer"
+            >
+              NOAA, via Climate.gov
             </a>
           </span>
         </figcaption>

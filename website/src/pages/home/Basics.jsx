@@ -2,9 +2,10 @@ import elNinoImage from './images/el-nino.jpg'
 import laNinaImage from './images/la-nina.jpg'
 import normalImage from './images/normal.jpg'
 
-const GLOBAL_NEWS = {
-  text: 'Global News',
-  href: 'https://globalnews.ca/news/2233612/parts-of-b-c-should-prepare-for-monster-el-nino-weather-system/',
+// Public domain (NOAA). Diagrams by Fiona Martin for NOAA Climate.gov.
+const CLIMATE_GOV = {
+  text: 'NOAA Climate.gov',
+  href: 'https://www.climate.gov/news-features/blogs/enso/walker-circulation-ensos-atmospheric-buddy',
 }
 
 const STATES = [
@@ -24,9 +25,9 @@ const STATES = [
     labels: [{ text: 'Neutral', tone: 'neutral' }],
     image: {
       src: normalImage,
-      alt: 'Map of the Pacific in a normal year: equatorial winds move warm water west toward Asia and Australia, and cold water rises near South America.',
-      caption: 'Steady trade winds pile warm water up in the west.',
-      credit: GLOBAL_NEWS,
+      alt: 'NOAA diagram of the Walker circulation in neutral conditions: air rises in storm clouds over the western Pacific near Indonesia, flows east high up, sinks over the eastern Pacific, and returns west along the surface as the trade winds.',
+      caption: 'Air rises over the warm western Pacific and sinks in the cooler east, pushing trade winds west.',
+      credit: CLIMATE_GOV,
     },
   },
   {
@@ -34,7 +35,7 @@ const STATES = [
     kicker: 'The warm phase',
     title: 'El Niño',
     often: 'Every 2–7 years, usually lasting 9–12 months',
-    body: 'The trade winds, which normally blow east to west from South America toward Asia, reverse. Warm water that usually piles up near Asia spreads east across the Pacific toward South America, shifting where rain falls around the world.',
+    body: 'The trade winds, which normally blow east to west from South America toward Asia, weaken and can even reverse. Warm water that usually piles up near Asia spreads east across the Pacific toward South America, shifting where rain falls around the world.',
     effects: [
       'Heavy rain and floods in Peru and Ecuador',
       'Drought in Indonesia and Australia',
@@ -56,14 +57,14 @@ const STATES = [
       </>
     ),
     labels: [
-      { text: 'Moderate', tone: 'warm' },
+      { text: 'Moderate Warm', tone: 'warm' },
       { text: 'Extreme Warm', tone: 'warm-strong' },
     ],
     image: {
       src: elNinoImage,
-      alt: 'Map of the Pacific in an El Niño year: weaker winds move warm water east toward the Americas, and North America has a warmer winter.',
-      caption: 'Weaker trade winds let warm water drift east toward the Americas.',
-      credit: GLOBAL_NEWS,
+      alt: 'NOAA diagram of the Walker circulation during El Niño: the rising air and storm clouds shift east to the central Pacific, air sinks over Indonesia, and warmer-than-normal water (orange) stretches along the equator.',
+      caption: 'Rising air and rain shift east to the central Pacific, following the warmer-than-normal water (orange).',
+      credit: CLIMATE_GOV,
     },
   },
   {
@@ -81,14 +82,14 @@ const STATES = [
     business:
       'Drought can shrink soybean and corn harvests in Argentina and the U.S., and busier hurricane seasons can shut Gulf Coast ports and refineries.',
     labels: [
-      { text: 'Moderate', tone: 'cool' },
+      { text: 'Moderate Cool', tone: 'cool' },
       { text: 'Extreme Cool', tone: 'cool-strong' },
     ],
     image: {
       src: laNinaImage,
-      alt: 'NOAA map of the typical La Niña winter pattern over North America: wet and cool in the northwest, wet in the Ohio Valley, dry and warm across the southern United States.',
-      caption: 'A La Niña is wetter and cooler up north and drier and warmer across the southern U.S.',
-      credit: { text: 'NOAA Climate Prediction Center, via NOAA PMEL', href: 'https://www.pmel.noaa.gov/elnino/what-is-la-nina/' },
+      alt: 'NOAA diagram of the Walker circulation during La Niña: a stronger loop with air rising over Indonesia and sinking over the eastern Pacific, and cooler-than-normal water (blue-green) along the equator.',
+      caption: 'The usual loop grows stronger and the central Pacific turns cooler than normal (blue-green).',
+      credit: CLIMATE_GOV,
     },
   },
 ]
