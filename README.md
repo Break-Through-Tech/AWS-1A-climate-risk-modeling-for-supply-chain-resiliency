@@ -130,7 +130,7 @@ pip install -r requirements.txt
 
 Dharaa LNU
 Daniel Olusheki
-Karina Villaloos Hernandez
+Karina Villalobos Hernandez
 Jennifer Yamashita
 Abiral Shrestha
 Sdhari Hardy
