@@ -113,7 +113,7 @@ function YearSlider({ year, firstYear, lastYear, onChange }) {
                 key={y}
                 type="button"
                 className="buoy-slider-mark"
-                style={{ left: at(Number(y) + (m.month - 1) / 12) }}
+                style={{ left: at(Number(y)) }}
                 onClick={() => onChange(Number(y))}
                 title={`${m.when}: ${m.title}`}
               >
@@ -133,7 +133,10 @@ function YearSlider({ year, firstYear, lastYear, onChange }) {
               }}
               onClick={() => onChange(split.from)}
             >
-              {split.label} {split.from}–{String(split.to).slice(2)}
+              <span className="buoy-split-label">{split.label}</span>
+              <span className="buoy-split-years">
+                {split.from}–{String(split.to).slice(2)}
+              </span>
             </button>
           ))}
         </div>

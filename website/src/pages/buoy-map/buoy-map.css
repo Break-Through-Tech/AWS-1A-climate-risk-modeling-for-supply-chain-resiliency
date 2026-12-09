@@ -299,25 +299,38 @@
 }
 
 .buoy-slider-splits {
-  height: 26px;
+  height: 38px;
   margin-top: 6px;
 }
 
+/* Name on top, years underneath, so the short Testing band still fits. */
 .buoy-split {
   position: absolute;
   top: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   border-radius: 6px;
   color: #0b1b2b;
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  text-overflow: ellipsis;
+  line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.buoy-split-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.buoy-split-years {
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .buoy-split + .buoy-split {
