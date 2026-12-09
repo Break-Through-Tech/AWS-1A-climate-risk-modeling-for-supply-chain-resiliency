@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import BuoyMap from './pages/buoy-map/BuoyMap.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import Eda from './pages/Eda.jsx'
 import Forecast from './pages/Forecast.jsx'
@@ -15,7 +16,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<ComingSoon title="See El Niño coming, three months early" />} />
-          <Route path="buoy-map" element={<ComingSoon title="Buoy map" />} />
+          <Route path="buoy-map" element={<BuoyMap />} />
           <Route path="forecast" element={<Forecast />} />
           <Route path="results" element={<ComingSoon title="Results" />} />
           <Route path="eda" element={<Eda />} />
