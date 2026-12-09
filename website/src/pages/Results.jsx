@@ -20,13 +20,11 @@ import lgbWfZero170Aug from '../../../reports/figures/shap/lightgbm/waterfall_0_
 const BASELINES = [
   {
     label: 'ALWAYS "NEUTRAL"',
-    source: 'From repo docs',
     score: '0.132',
     note: 'A model that never predicts an extreme',
   },
   {
     label: 'PERSISTENCE BASELINE',
-    source: 'From repo docs',
     score: '0.353',
     note: '"In 3 months it\'ll look like today": the bar to beat',
   },
@@ -36,7 +34,6 @@ const MODELS = [
   {
     name: 'XGBoost',
     subtitle: 'Residual model with calibrated thresholds',
-    source: 'From repo docs',
     macroF1: '0.358',
     deltaText: '+0.005 vs persistence',
     deltaPositive: true,
@@ -49,7 +46,7 @@ const MODELS = [
     ],
     wins: [
       'Beats persistence overall: 0.358 vs 0.353',
-      'Catches extreme cooling better: F1 0.31 vs 0.275 for persistence',
+      'Catches extreme cooling better: F1 0.31 vs 0.28 for persistence',
       'No location shortcut: no latitude/longitude inputs',
       'Small and stable: 40 shallow trees',
     ],
@@ -64,12 +61,11 @@ const MODELS = [
       { label: 'Anomaly 3 months ago', value: 0.061, max: 0.15, unit: '°C' },
       { label: 'Western Pacific wind', value: 0.041, max: 0.15, unit: '°C' },
     ],
-    shapSource: 'From SHAP notebook',
+    shapSource: 'From XGBoost SHAP notebook',
   },
   {
     name: 'LightGBM',
-    subtitle: 'Delta version (predicts the 3-month change) · still being fine-tuned',
-    source: 'From repo docs',
+    subtitle: 'Delta version (predicts the 3-month change) · pre-fine-tuning baseline',
     macroF1: '0.296',
     deltaText: '−0.057 vs persistence',
     deltaPositive: false,
@@ -88,14 +84,17 @@ const MODELS = [
       'Below persistence overall: 0.296 vs 0.353',
       'Rarely flags extremes: Extreme cool 0.13, Extreme warm 0.00',
     ],
-    shap: null,
-    shapPlaceholder: true,
-    shapNote: 'Run the same SHAP helpers from the explainability notebook on LightGBM so both columns compare like for like.',
+    shap: [
+      { label: "Today's anomaly", value: 0.14, max: 0.15, unit: '°C' },
+      { label: '6-month average SSTA', value: 0.10, max: 0.15, unit: '°C' },
+      { label: 'Humidity', value: 0.05, max: 0.15, unit: '°C' },
+    ],
+    shapSource: 'From LightGBM SHAP notebook',
   },
 ]
 
 const HEAD_TO_HEAD = [
-  { tier: 'Extreme Cool', persistence: '0.275', xgboost: '0.31', lightgbm: '0.13', cases: '110' },
+  { tier: 'Extreme Cool', persistence: '0.28', xgboost: '0.31', lightgbm: '0.13', cases: '110' },
   { tier: 'Moderate Cool', persistence: '0.46', xgboost: '0.45', lightgbm: '0.44', cases: '408' },
   { tier: 'Neutral', persistence: '0.65', xgboost: '0.65', lightgbm: '0.69', cases: '757' },
   { tier: 'Moderate Warm', persistence: '0.38', xgboost: '0.34', lightgbm: '0.23', cases: '237' },
@@ -119,7 +118,7 @@ export default function Results() {
         <h1>XGBoost vs LightGBM, side by side</h1>
         <p className="lead">
           Validation years 1994–96. Scored on macro F1, which weighs all 5 risk tiers equally so rare extremes
-          count. The final model is still being chosen; both are being fine-tuned.
+          count. XGBoost leads overall validation performance and is selected as the final model.
         </p>
         <span className="soon results-status-pill">Final model: XGBoost</span>
       </section>
@@ -130,7 +129,6 @@ export default function Results() {
             <article className="panel" key={item.label}>
               <div className="results-card-top">
                 <span className="results-eyebrow">{item.label}</span>
-                <span className="results-badge">{item.source}</span>
               </div>
               <p className="results-big-stat">{item.score}</p>
               <p className="muted">{item.note}</p>
@@ -146,7 +144,6 @@ export default function Results() {
                   <h2 className="subhead">{model.name}</h2>
                   <p className="muted">{model.subtitle}</p>
                 </div>
-                <span className="results-badge">{model.source}</span>
               </div>
 
               <div className="results-macro-row">
@@ -191,14 +188,9 @@ export default function Results() {
               <div className="results-block">
                 <div className="results-card-top">
                   <h3 className="results-block-title">Top drivers (SHAP)</h3>
-                  {model.shapPlaceholder ? (
-                    <span className="soon">Placeholder</span>
-                  ) : (
                     <span className="results-badge">{model.shapSource}</span>
-                  )}
                 </div>
-                {model.shap ? (
-                  model.shap.map((driver) => (
+                  {model.shap.map((driver) => (
                     <div className="results-metric-row" key={driver.label}>
                       <span>{driver.label}</span>
                       <MetricBar value={driver.value} max={driver.max} color="var(--accent)" />
@@ -206,10 +198,7 @@ export default function Results() {
                         {driver.value.toFixed(3)} {driver.unit}
                       </strong>
                     </div>
-                  ))
-                ) : (
-                  <p className="muted">{model.shapNote}</p>
-                )}
+                  ))}
               </div>
             </article>
           ))}
@@ -259,7 +248,7 @@ export default function Results() {
             </tbody>
           </table>
           <p className="hint results-footnote">
-            Persistence and LightGBM per-tier F1 come from model_Lightgbm_training.ipynb (LightGBM = delta version,
+            Baseline and XGBoost metrics come from the repo docs; persistence and LightGBM per-tier F1 come from model_Lightgbm_training.ipynb (LightGBM = delta version,
             before fine-tuning). Test years (1997–98) are reported after the final model is frozen.
           </p>
         </div>
@@ -350,6 +339,72 @@ export default function Results() {
               </ul>
             </article>
           </div>
+
+          <details className="more-charts">
+            <summary>
+              <span className="summary-title">XGBoost SHAP charts (dependence &amp; waterfall charts)</span>
+              <span className="summary-count">5 charts</span>
+            </summary>
+            <div className="more-grid">
+              <article className="more-item">
+                <figure className="chart-card">
+                  <img src={shapSsta} alt="SHAP dependence plot for current SSTA" />
+                </figure>
+                <h3>Dependence: ssta</h3>
+                <p>Current sea surface temperature anomaly vs. SHAP impact (strongest reverse relationship).</p>
+                <p className="credit">
+                  Chart: Dharaa LNU · <code>model_explainability.ipynb</code>
+                </p>
+              </article>
+
+              <article className="more-item">
+                <figure className="chart-card">
+                  <img src={shapSstaLag3} alt="SHAP dependence plot for SSTA from three months ago" />
+                </figure>
+                <h3>Dependence: ssta_lag3</h3>
+                <p>Sea surface temperature anomaly three months prior vs. SHAP impact.</p>
+                <p className="credit">
+                  Chart: Dharaa LNU · <code>model_explainability.ipynb</code>
+                </p>
+              </article>
+
+              <article className="more-item">
+                <figure className="chart-card">
+                  <img src={shapWestWind} alt="SHAP dependence plot for western Pacific wind anomaly" />
+                </figure>
+                <h3>Dependence: west_pac_zwind_anom</h3>
+                <p>Western Pacific zonal wind anomaly vs. SHAP impact (external warming signal).</p>
+                <p className="credit">
+                  Chart: Dharaa LNU · <code>model_explainability.ipynb</code>
+                </p>
+              </article>
+
+              <article className="more-item">
+                <figure className="chart-card">
+                  <img src={shapCoolWaterfall} alt="SHAP waterfall for a correct Extreme Cool prediction" />
+                </figure>
+                <h3>Correct Extreme Cool prediction</h3>
+                <p>Waterfall breakdown showing how feature contributions aligned for a successful Extreme Cool forecast.</p>
+                <p className="credit">
+                  Chart: Dharaa LNU · <code>model_explainability.ipynb</code>
+                </p>
+              </article>
+
+              <article className="more-item">
+                <figure className="chart-card">
+                  <img src={shapMissedWarmWaterfall} alt="SHAP waterfall for a missed Extreme Warm prediction" />
+                </figure>
+                <h3>Missed Extreme Warm prediction (buoy 0_-170, July 1994)</h3>
+                <p>
+                  Warm current SSTA created a large cooling push while recent warming momentum in{' '}
+                  <code>ssta_change3</code> received little weight, despite an actual change of +2.34 °C.
+                </p>
+                <p className="credit">
+                  Chart: Dharaa LNU · <code>model_explainability.ipynb</code>
+                </p>
+              </article>
+            </div>
+          </details>
 
           <article className="panel results-shap-card">
             <div className="results-card-top">
